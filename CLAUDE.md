@@ -19,7 +19,7 @@ docker-compose.yml  pgvector Postgres + api + web.
 3. **Versions.** `documents.pending_version_id` set means "excluded from search". Retrieval joins through `documents.current_version_id` with `pending_version_id IS NULL`. Activation (`ingest/process.ts`) swaps the version and deletes old chunks in one transaction, then deletes the old file.
 4. **Tables.** Tables are chunked whole, or split by rows with the header repeated (`ingest/chunk.ts`). Never split a value from its column header.
 5. **Untrusted documents.** Chunk text goes into `<source>` tags and the system prompt says it is data. The frontend renders answers and snippets with our own `Markdown` component (React elements only, never `dangerouslySetInnerHTML`).
-6. **Delete means gone.** `deleteDocument` removes versions, chunks (cascade), files on disk, and redacts assistant messages whose `source_document_ids` include the document. Account delete removes the user row (cascade) and the user's upload folder.
+6. **Delete means gone.** `deleteDocument` removes versions, chunks (cascade), stored files (local disk or the private Supabase bucket, via `lib/storage.ts`), and redacts assistant messages whose `source_document_ids` include the document. Account delete removes the user row (cascade) and the user's upload folder.
 
 ## Conventions
 

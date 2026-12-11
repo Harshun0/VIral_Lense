@@ -27,6 +27,11 @@ cp backend/.env.example backend/.env   # set DATABASE_URL, JWT_SECRET, GEMINI_AP
 npm run dev                            # API on :4000, web on :3000 (migrations run on API start)
 ```
 
+### Deploying (Render + Vercel + Supabase)
+
+- **Backend on Render:** root directory `backend`, build `npm ci --include=dev && npm run build`, start `npm start`, health check `/api/health`. Set `NODE_ENV=production`, `DATABASE_URL` (Supabase Session pooler URI with `?sslmode=no-verify`), `JWT_SECRET`, `GEMINI_API_KEY`, and for files `STORAGE_DRIVER=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. The private `documents` bucket is created on first start. Render's free disk is wiped on restart, so use Supabase Storage there.
+- **Frontend on Vercel:** root directory `frontend`, env `API_URL=https://<your-api>.onrender.com` set before the first build (the `/api` proxy is fixed at build time).
+
 ### Tests
 
 ```bash
@@ -50,7 +55,7 @@ flowchart LR
   API --> G[Gemini: embeddings + answers]
 ```
 
-**Upload.** The API checks the file type from its extension and its first bytes, then stores the file under `uploads/<user>/<version>`. The response returns right away, and processing runs in a small in-process queue.
+**Upload.** The API checks the file type from its extension and its first bytes, then stores the file under `<user>/<version>`, either on local disk or in a private Supabase Storage bucket (`STORAGE_DRIVER`). The response returns right away, and processing runs in a small in-process queue.
 
 **Parse.** PDFs are read page by page with pdf.js, using each text item's position. Lines are rebuilt from y-coordinates and split into cells at wide horizontal gaps. Runs of short, multi-cell lines become tables, with cells aligned to shared column positions so each value stays under its header. Lines repeated at the top or bottom of most pages (running headers, footers, page numbers) are dropped, and larger text becomes section headings. DOCX goes through mammoth (real tables and headings). TXT/MD handles paragraphs, `#` headings and pipe tables.
 
@@ -93,7 +98,7 @@ Each of these answers one of the user quotes in the brief.
 - **In-app PDF viewer with highlighting.** Citations open the browser's PDF viewer at the right page, and the exact passage is shown in the sources panel. Highlighting inside the PDF needs character offsets mapped back to pdf.js text layers.
 - **Email verification, password reset, SSO, sharing between users.** Out of scope for a first version. Sharing would also complicate the privacy guarantees.
 - **Reranking with a cross-encoder.** Hybrid search + fusion + the gate are enough to start. A reranker is the obvious next quality step.
-- **Cloud file storage.** Files are on a local volume. S3 with per-user prefixes and server-side encryption would come before production.
+- **Signed URLs for downloads.** With Supabase Storage, files are still streamed through the API's ownership-checked route rather than handed out as signed links. That's simpler to reason about, but it puts large downloads through the API server.
 
 ## Biggest risks
 
