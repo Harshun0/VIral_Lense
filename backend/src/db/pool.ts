@@ -1,12 +1,11 @@
 import pg from "pg";
-import pgvector from "pgvector/pg";
 import { config } from "../config.js";
 
 export const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 10 });
 
-pool.on("connect", async (client) => {
-  await pgvector.registerTypes(client);
-});
+// Vectors are only written (via pgvector.toSql) and compared inside SQL, never read back,
+// so the pgvector type parser isn't registered. Registering it in an async "connect" hook
+// races the pool's first query.
 
 export type Queryable = Pick<pg.PoolClient, "query">;
 

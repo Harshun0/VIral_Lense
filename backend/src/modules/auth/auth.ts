@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from "express"
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { config } from "../../config.js";
 import { pool } from "../../db/pool.js";
 import { HttpError } from "../../lib/errors.js";
