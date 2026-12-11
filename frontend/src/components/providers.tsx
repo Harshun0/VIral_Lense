@@ -1,7 +1,6 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
@@ -64,11 +63,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40 }}
-              className="glass pointer-events-auto flex items-start gap-3 rounded-xl bg-ink-850/90 px-4 py-3 text-sm text-zinc-100 shadow-xl"
+              className={`pointer-events-auto flex items-start gap-3 border-[1.5px] border-ink px-4 py-3 text-[13px] ${t.tone === "error" ? "bg-ink text-paper" : "bg-paper text-ink"}`}
             >
-              {t.tone === "success" && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />}
-              {t.tone === "error" && <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />}
-              {t.tone === "info" && <Info className="mt-0.5 size-4 shrink-0 text-cyan" />}
+              <span className="label shrink-0 !text-[11px]">{t.tone === "success" ? "[OK]" : t.tone === "error" ? "[!]" : "[i]"}</span>
               <span>{t.text}</span>
             </motion.div>
           ))}

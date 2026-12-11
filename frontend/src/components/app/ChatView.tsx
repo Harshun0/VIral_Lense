@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Check, ChevronDown, Copy, FileSearch, Info, MessageSquarePlus, PanelRight, SearchX, ShieldOff, Sparkles, Square, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ask } from "@/lib/api";
 import type { Conversation, Message } from "@/lib/types";
-import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { Button, EmptyState, Loading } from "@/components/ui";
+import { Asterisk, LetterReveal } from "@/components/effects";
 import { useToast } from "@/components/providers";
 import { useDocuments } from "./documents-store";
 import { Markdown } from "./Markdown";
 import { SourcesPanel } from "./SourcesPanel";
 import { cn, timeAgo } from "@/lib/utils";
+
 
 type Draft = { text: string; meta?: { skippedUpdating: { id: string; name: string }[] } };
 
@@ -151,27 +152,28 @@ export function ChatView({ conversationId: initialId, initialDocId }: { conversa
     return [`What is ${first.name} about?`, topic ? `What does it say about ${topic}?` : base[0], ...base.slice(1)].slice(0, 4);
   }, [readyDocs, scope]);
 
+
   return (
     <div className="flex h-full">
       {/* Conversation list */}
-      <aside className={cn("absolute inset-y-0 left-0 z-30 w-72 shrink-0 flex-col border-r border-white/5 bg-ink-900 lg:static lg:flex lg:bg-ink-900/40", showList ? "flex" : "hidden")}>
-        <div className="p-3">
+      <aside className={cn("absolute inset-y-0 left-0 z-30 w-72 shrink-0 flex-col border-r-[1.5px] border-ink bg-paper lg:static lg:flex", showList ? "flex" : "hidden")}>
+        <div className="border-b-[1.5px] border-ink p-3">
           <Link href="/app/chat" onClick={() => setShowList(false)}>
-            <Button variant="subtle" className="w-full justify-start"><MessageSquarePlus className="size-4" /> New chat</Button>
+            <Button variant="primary" className="w-full">+ New chat</Button>
           </Link>
         </div>
-        <div className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-4">
-          {conversations.length === 0 && <p className="px-2 py-6 text-center text-xs text-zinc-600">Your chats will show up here.</p>}
+        <div className="scrollbar-thin flex-1 overflow-y-auto">
+          {conversations.length === 0 && <p className="label p-4 !text-[11px] opacity-70">Your chats show up here.</p>}
           {groupByDay(conversations).map(([label, items]) => (
-            <div key={label} className="mt-3">
-              <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-600">{label}</p>
+            <div key={label}>
+              <p className="label border-b border-ink px-4 pb-1.5 pt-4 !text-[10px] opacity-70">[{label}]</p>
               {items.map((c) => (
-                <div key={c.id} className={cn("group flex items-center rounded-lg transition", c.id === conversationId ? "bg-white/[0.07]" : "hover:bg-white/[0.04]")}>
-                  <Link href={`/app/chat/${c.id}`} onClick={() => setShowList(false)} className="min-w-0 flex-1 truncate px-2.5 py-2 text-sm text-zinc-300">
+                <div key={c.id} className={cn("group flex items-center border-b border-ink/30", c.id === conversationId ? "bg-ink text-paper" : "hover:bg-paper-2")}>
+                  <Link href={`/app/chat/${c.id}`} onClick={() => setShowList(false)} className="min-w-0 flex-1 truncate px-4 py-2.5 text-[13px]">
                     {c.title}
                   </Link>
-                  <button onClick={() => removeConversation(c.id)} className="mr-1 rounded p-1 text-zinc-600 opacity-0 transition hover:text-red-300 group-hover:opacity-100" aria-label="Delete chat">
-                    <Trash2 className="size-3.5" />
+                  <button onClick={() => removeConversation(c.id)} className="label mr-2 px-1 !text-[11px] opacity-0 transition group-hover:opacity-100 hover:underline" aria-label="Delete chat">
+                    ✕
                   </button>
                 </div>
               ))}
@@ -179,51 +181,46 @@ export function ChatView({ conversationId: initialId, initialDocId }: { conversa
           ))}
         </div>
       </aside>
-      {showList && <div className="fixed inset-0 z-20 bg-black/50 lg:hidden" onClick={() => setShowList(false)} />}
+      {showList && <div className="fixed inset-0 z-20 bg-paper/70 lg:hidden" onClick={() => setShowList(false)} />}
 
       {/* Conversation */}
       <section className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
-          <button onClick={() => setShowList(true)} className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/5 lg:hidden" aria-label="Show chats">
-            <MessageSquarePlus className="size-4" />
-          </button>
+        <header className="flex items-center gap-3 border-b-[1.5px] border-ink px-4 py-2.5">
+          <button onClick={() => setShowList(true)} className="label !text-[11px] hover:underline lg:hidden">Chats</button>
           <ScopePicker scope={scope} onChange={changeScope} />
           <div className="flex-1" />
-          <button onClick={() => setShowSources((v) => !v)} className={cn("flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition", showSources ? "bg-white/[0.08] text-white" : "text-zinc-400 hover:bg-white/5")}>
-            <PanelRight className="size-4" /> Sources{citations.length ? ` (${citations.length})` : ""}
+          <button onClick={() => setShowSources((v) => !v)} className={cn("label border border-ink px-2.5 py-1 !text-[11px]", showSources ? "bg-ink text-paper" : "hover:bg-paper-2")}>
+            Sources{citations.length ? ` (${citations.length})` : ""}
           </button>
         </header>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl px-4 py-6">
+          <div className="mx-auto max-w-3xl px-5 py-8">
             {loadingMsgs ? (
-              <div className="space-y-4">
-                <Skeleton className="ml-auto h-10 w-1/2" />
-                <Skeleton className="h-28 w-4/5" />
-              </div>
+              <Loading text="Loading chat" />
             ) : messages.length === 0 && !draft ? (
               readyDocs.length === 0 ? (
-                <EmptyState icon={<FileSearch className="size-6" />} title="Nothing to search yet" text="Upload a document first. Once it shows Ready, you can ask questions about it here." action={<Link href="/app/documents"><Button>Go to documents</Button></Link>} />
+                <EmptyState title="Nothing to search" text="Upload a document first. Once it says Ready, you can ask about it here." action={<Link href="/app/documents"><Button variant="primary">Go to documents</Button></Link>} />
               ) : (
-                <div className="pt-10 text-center">
-                  <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent shadow-[0_10px_40px_-10px_rgba(124,92,255,0.9)]">
-                    <Sparkles className="size-6 text-white" />
-                  </motion.div>
-                  <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white">What do you want to know?</h2>
-                  <p className="mt-1.5 text-sm text-zinc-500">
-                    Searching {scope.length ? `${scope.length} selected document${scope.length > 1 ? "s" : ""}` : `all ${readyDocs.length} document${readyDocs.length > 1 ? "s" : ""}`}. Answers always show their sources.
+                <div className="pt-6">
+                  <Asterisk spin className="size-12" />
+                  <h2 className="mt-6 text-5xl sm:text-6xl"><LetterReveal text="Ask anything" /></h2>
+                  <p className="label mt-3 !text-[11px]">
+                    Searching {scope.length ? `${scope.length} selected document${scope.length > 1 ? "s" : ""}` : `all ${readyDocs.length} document${readyDocs.length > 1 ? "s" : ""}`} — every answer shows its sources
                   </p>
-                  <div className="mx-auto mt-8 grid max-w-2xl gap-2.5 sm:grid-cols-2">
-                    {suggestions.map((s, i) => (
-                      <motion.button key={s} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }} onClick={() => send(s)} className="glass rounded-2xl px-4 py-3 text-left text-sm text-zinc-300 transition hover:-translate-y-0.5 hover:border-white/20 hover:text-white">
-                        {s}
+                  <div className="mt-10 border-t-[1.5px] border-ink">
+                    {suggestions.map((sug, i) => (
+                      <motion.button key={sug} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 + i * 0.06 }} onClick={() => send(sug)} className="group grid w-full grid-cols-[60px_1fr_24px] items-center border-b border-ink py-3.5 text-left text-sm transition-colors hover:bg-ink hover:px-3 hover:text-paper">
+                        <span className="label !text-[11px]">{"//"} 0{i + 1}</span>
+                        <span>{sug}</span>
+                        <span className="opacity-0 transition group-hover:opacity-100">→</span>
                       </motion.button>
                     ))}
                   </div>
                 </div>
               )
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-7">
                 {messages.map((m) => (
                   <MessageItem
                     key={m.id}
@@ -243,14 +240,15 @@ export function ChatView({ conversationId: initialId, initialDocId }: { conversa
         </div>
 
         {/* Composer */}
-        <div className="border-t border-white/5 bg-ink-950/80 px-4 pb-4 pt-3 backdrop-blur">
+        <div className="border-t-[1.5px] border-ink px-4 py-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               send(input);
             }}
-            className="glass mx-auto flex max-w-3xl items-end gap-2 rounded-2xl p-2 focus-within:border-violet/40 focus-within:shadow-[0_0_40px_-15px_rgba(124,92,255,0.8)]"
+            className="mx-auto flex max-w-3xl items-end gap-3"
           >
+            <span className="label pb-3 !text-[13px]">&gt;</span>
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -264,19 +262,15 @@ export function ChatView({ conversationId: initialId, initialDocId }: { conversa
               maxLength={2000}
               placeholder={readyDocs.length ? "Ask a question about your documents…" : "Upload a document to start"}
               disabled={!readyDocs.length}
-              className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-white outline-none placeholder:text-zinc-600 [field-sizing:content]"
+              className="max-h-40 min-h-[44px] flex-1 resize-none border-0 border-b-[1.5px] border-ink bg-transparent py-2.5 font-mono text-sm text-ink outline-none placeholder:text-ink/40 focus:border-b-[3px] [field-sizing:content]"
             />
             {sending ? (
-              <Button type="button" size="sm" variant="subtle" className="size-9 !px-0" onClick={() => abort.current?.abort()} aria-label="Stop">
-                <Square className="size-3.5 fill-current" />
-              </Button>
+              <Button type="button" onClick={() => abort.current?.abort()}>Stop ■</Button>
             ) : (
-              <Button type="submit" size="sm" className="size-9 !px-0" disabled={!input.trim()} aria-label="Send">
-                <ArrowUp className="size-4" />
-              </Button>
+              <Button type="submit" variant="primary" disabled={!input.trim()}>Ask →</Button>
             )}
           </form>
-          <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-zinc-600">Enter to send · Shift+Enter for a new line · Answers come only from your documents</p>
+          <p className="label mx-auto mt-2 max-w-3xl pl-6 !text-[10px] opacity-60">Enter to send — Shift+Enter new line — answers come only from your documents</p>
         </div>
       </section>
 
@@ -284,13 +278,13 @@ export function ChatView({ conversationId: initialId, initialDocId }: { conversa
       <AnimatePresence>
         {showSources && (
           <>
-            <motion.div className="fixed inset-0 z-30 bg-black/50 xl:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowSources(false)} />
+            <motion.div className="fixed inset-0 z-30 bg-paper/70 xl:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowSources(false)} />
             <motion.aside
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 40, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-              className="fixed inset-x-0 bottom-0 z-40 h-[75svh] rounded-t-3xl border-t border-white/10 bg-ink-900 xl:static xl:z-auto xl:h-auto xl:w-[380px] xl:shrink-0 xl:rounded-none xl:border-l xl:border-t-0 xl:bg-ink-900/40"
+              transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+              className="fixed inset-x-0 bottom-0 z-40 h-[75svh] border-t-[1.5px] border-ink bg-paper xl:static xl:z-auto xl:h-auto xl:w-[400px] xl:shrink-0 xl:border-l-[1.5px] xl:border-t-0"
             >
               <SourcesPanel citations={citations} active={selected?.n ?? null} onSelect={(n) => selected && setSelected({ ...selected, n })} onClose={() => setShowSources(false)} />
             </motion.aside>
@@ -305,52 +299,47 @@ function MessageItem({ m, active, onCite }: { m: Message & { skipped?: { id: str
   const [copied, setCopied] = useState(false);
   if (m.role === "user") {
     return (
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm text-white shadow-[0_8px_30px_-12px_rgba(124,92,255,0.8)]">
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap bg-ink px-4 py-2.5 text-sm text-paper">
         {m.content}
       </motion.div>
     );
   }
   if (m.status === "not_found") {
     return (
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-[92%] rounded-2xl border border-dashed border-white/15 bg-white/[0.015] px-4 py-3.5">
-        <div className="flex gap-3">
-          <SearchX className="mt-0.5 size-4 shrink-0 text-zinc-400" />
-          <div className="text-sm">
-            <p className="font-medium text-zinc-200">{m.content}</p>
-            <p className="mt-1 text-xs text-zinc-500">Nothing in the searched documents supports an answer, so DocuLens won&apos;t guess. Try different wording, or check the right documents are selected.</p>
-          </div>
-        </div>
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="max-w-[92%] border-[1.5px] border-dashed border-ink px-4 py-4">
+        <p className="label">[ Not found in your documents ]</p>
+        <p className="mt-2 text-sm font-bold">{m.content}</p>
+        <p className="mt-1 text-xs leading-relaxed opacity-80">Nothing in the searched documents supports an answer, so DocuLens won&apos;t guess. Try other wording, or check the right documents are selected.</p>
       </motion.div>
     );
   }
   if (m.status === "redacted" || m.status === "error") {
     return (
-      <div className={cn("flex max-w-[92%] gap-3 rounded-2xl px-4 py-3 text-sm", m.status === "error" ? "border border-red-500/20 bg-red-500/[0.06] text-red-200" : "border border-white/5 bg-white/[0.02] italic text-zinc-500")}>
-        {m.status === "redacted" ? <ShieldOff className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0" />}
+      <div className={cn("max-w-[92%] px-4 py-3 text-sm", m.status === "error" ? "bg-ink text-paper" : "border border-ink/40 italic opacity-60")}>
+        <span className="label mr-2 not-italic">{m.status === "error" ? "[!]" : "[Removed]"}</span>
         {m.content}
       </div>
     );
   }
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="group max-w-[92%]">
-      <div className="rounded-2xl rounded-bl-md border border-white/8 bg-white/[0.025] px-4 py-3 text-sm text-zinc-200">
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="group max-w-[92%]">
+      <div className="border-l-[3px] border-ink pl-4 text-sm leading-relaxed">
         <Markdown text={m.content} onCite={onCite} activeCite={active} />
-        {!!m.skipped?.length && <p className="mt-2 border-t border-white/5 pt-2 text-xs text-amber-200/80">Not searched because a new version is processing: {m.skipped.map((s) => s.name).join(", ")}</p>}
+        {!!m.skipped?.length && <p className="label mt-2 border-t border-dashed border-ink pt-2 !text-[10px]">Not searched (new version processing): {m.skipped.map((s) => s.name).join(", ")}</p>}
       </div>
-      <div className="mt-1.5 flex items-center gap-1 pl-1 text-zinc-600 opacity-0 transition group-hover:opacity-100">
+      <div className="label mt-2 flex items-center gap-4 pl-[19px] !text-[10px] opacity-60 transition group-hover:opacity-100">
         <button
           onClick={() => {
             navigator.clipboard.writeText(m.content.replace(/\[\d+\]/g, ""));
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="rounded-md p-1 hover:bg-white/5 hover:text-zinc-300"
-          aria-label="Copy answer"
+          className="hover:underline"
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? "Copied" : "Copy"}
         </button>
-        <button onClick={() => onCite(1)} className="rounded-md px-1.5 py-1 text-[11px] hover:bg-white/5 hover:text-zinc-300">Show sources</button>
-        <span className="ml-1 text-[11px]">{timeAgo(m.createdAt)}</span>
+        <button onClick={() => onCite(1)} className="hover:underline">Sources ({m.citations.length})</button>
+        {m.createdAt && <span>{timeAgo(m.createdAt)}</span>}
       </div>
     </motion.div>
   );
@@ -358,21 +347,14 @@ function MessageItem({ m, active, onCite }: { m: Message & { skipped?: { id: str
 
 function DraftItem({ draft }: { draft: Draft }) {
   return (
-    <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-white/8 bg-white/[0.025] px-4 py-3 text-sm text-zinc-200">
+    <div className="max-w-[92%] border-l-[3px] border-ink pl-4 text-sm leading-relaxed">
       {draft.text ? (
-        <p className="whitespace-pre-wrap leading-relaxed">
+        <p className="whitespace-pre-wrap">
           {draft.text.replace(/\[\d+\]/g, "")}
-          <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-violet animate-blink" />
+          <span className="ml-0.5 animate-caret">▮</span>
         </p>
       ) : (
-        <div className="flex items-center gap-2 text-zinc-500">
-          <span className="flex gap-1">
-            {[0, 1, 2].map((i) => (
-              <motion.span key={i} className="size-1.5 rounded-full bg-violet" animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
-            ))}
-          </span>
-          <span className="text-xs">Searching your documents…</span>
-        </div>
+        <p className="label">Searching your documents <span className="animate-caret">▮</span></p>
       )}
     </div>
   );
@@ -385,31 +367,30 @@ function ScopePicker({ scope, onChange }: { scope: string[]; onChange: (ids: str
   const label = scope.length === 0 ? "All documents" : scope.length === 1 ? documents.find((d) => d.id === scope[0])?.name ?? "1 document" : `${scope.length} documents`;
   return (
     <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="flex max-w-[240px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-white/[0.06]">
-        <span className="text-zinc-500">Search in:</span>
-        <span className="truncate font-medium text-white">{label}</span>
-        <ChevronDown className="size-3.5 shrink-0" />
+      <button onClick={() => setOpen((v) => !v)} className="label flex max-w-[260px] items-center gap-1.5 border border-ink px-2.5 py-1 !text-[11px] hover:bg-paper-2">
+        <span className="opacity-70">Search in:</span>
+        <span className="truncate font-bold">{label}</span>
+        <span>{open ? "▲" : "▼"}</span>
       </button>
       <AnimatePresence>
         {open && (
           <>
             <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="glass absolute left-0 top-full z-40 mt-2 w-72 rounded-xl bg-ink-850/95 p-1.5 shadow-2xl">
-              <button onClick={() => onChange([])} className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 hover:bg-white/5">
-                All documents {scope.length === 0 && <Check className="size-4 text-violet-300" />}
+            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="absolute left-0 top-full z-40 mt-1 w-72 border-[1.5px] border-ink bg-paper">
+              <button onClick={() => onChange([])} className={cn("label flex w-full items-center justify-between border-b border-ink px-3 py-2.5 text-left !text-[11px]", scope.length === 0 ? "bg-ink text-paper" : "hover:bg-paper-2")}>
+                All documents {scope.length === 0 && "✓"}
               </button>
-              <div className="my-1 h-px bg-white/5" />
               <div className="scrollbar-thin max-h-64 overflow-y-auto">
                 {ready.map((d) => {
                   const on = scope.includes(d.id);
                   return (
-                    <button key={d.id} onClick={() => onChange(on ? scope.filter((x) => x !== d.id) : [...scope, d.id])} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 hover:bg-white/5">
-                      <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on ? "border-violet bg-violet" : "border-white/20")}>{on && <Check className="size-3 text-white" />}</span>
+                    <button key={d.id} onClick={() => onChange(on ? scope.filter((x) => x !== d.id) : [...scope, d.id])} className="flex w-full items-center gap-2.5 border-b border-ink/30 px-3 py-2 text-left text-[13px] hover:bg-paper-2">
+                      <span className={cn("grid size-4 shrink-0 place-items-center border border-ink text-[10px]", on && "bg-ink text-paper")}>{on && "✓"}</span>
                       <span className="truncate">{d.name}</span>
                     </button>
                   );
                 })}
-                {ready.length === 0 && <p className="px-2.5 py-3 text-xs text-zinc-500">No ready documents.</p>}
+                {ready.length === 0 && <p className="label px-3 py-3 !text-[11px]">No ready documents.</p>}
               </div>
             </motion.div>
           </>

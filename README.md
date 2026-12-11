@@ -116,7 +116,7 @@ backend/src
 backend/test   integration tests + fixtures (PDF with table, versions, DOCX, injected note)
 frontend/src
   app/         landing, login, signup, app/(documents|chat|settings)
-  components/  ui, effects (beams, spotlight, border beam, ticker, marquee), app/* (upload, drawer, chat, sources)
+  components/  ui, effects (text scramble, letter reveal, counters, marquee, asterisk mark), app/* (upload, drawer, chat, sources)
   lib/         api client (fetch + SSE), types
 docs/AI_NOTES.md  AI setup and the mistakes caught
 CLAUDE.md         instructions for AI agents working in this repo

@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { Asterisk } from "@/components/effects";
 
 export default function NotFound() {
   return (
-    <div className="relative grid min-h-[100svh] place-items-center overflow-hidden px-4 text-center">
-      <div className="dot-pattern absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-      <div className="relative">
-        <p className="text-gradient text-8xl font-semibold tracking-tighter animate-float">404</p>
-        <h1 className="mt-4 text-xl font-semibold text-white">This page isn&apos;t in any document</h1>
-        <p className="mt-1 text-sm text-zinc-500">We looked everywhere. No sources found.</p>
-        <Link href="/" className="mt-6 inline-block rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white">Back home</Link>
+    <div className="flex min-h-[100svh] flex-col justify-between p-5 sm:p-10">
+      <p className="label">[Error 404]</p>
+      <div>
+        <Asterisk spin className="size-16" />
+        <h1 className="display mt-6 text-[28vw] leading-[0.8] sm:text-[20vw]">404</h1>
+        <p className="label mt-4">This page isn&apos;t in any document. No sources found.</p>
       </div>
+      <Link href="/" className="label underline underline-offset-4 hover:no-underline">← Back home</Link>
     </div>
   );
 }

@@ -1,90 +1,82 @@
 "use client";
 
-import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Aceternity-style spotlight: a soft, slowly drifting cone of light. */
-export function Spotlight({ className }: { className?: string }) {
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#*/<>+=%&";
+
+/** Text that starts as random glyphs and resolves left to right when it scrolls into view. */
+export function Scramble({ text, className, duration = 900, as: Tag = "span" }: { text: string; className?: string; duration?: number; as?: "span" | "p" | "h2" | "h3" }) {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const reduce = useReducedMotion();
+  const [out, setOut] = useState(text);
+
+  useEffect(() => {
+    if (!inView || reduce) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const settled = Math.floor(p * text.length);
+      setOut(
+        text
+          .split("")
+          .map((ch, i) => (i < settled || ch === " " ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
+          .join(""),
+      );
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [inView, reduce, text, duration]);
+
   return (
-    <motion.div
-      aria-hidden
-      initial={{ opacity: 0, x: -80, y: -60 }}
-      animate={{ opacity: 1, x: 0, y: 0 }}
-      transition={{ duration: 1.6, ease: "easeOut" }}
-      className={cn("pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[60rem] -translate-x-1/2", className)}
-      style={{ background: "radial-gradient(ellipse at center, rgba(124,92,255,0.28) 0%, rgba(34,211,238,0.08) 35%, transparent 65%)", filter: "blur(10px)" }}
-    />
+    <Tag ref={ref as never} className={className} aria-label={text}>
+      <span aria-hidden>{out}</span>
+    </Tag>
   );
 }
 
-/** Aceternity-style background beams: gradient strokes travelling along curved paths. */
-export function BackgroundBeams({ className }: { className?: string }) {
-  const paths = Array.from({ length: 14 }, (_, i) => {
-    const o = i * 34;
-    return `M${-380 + o} ${-189 - i * 6}C${-380 + o} ${-189 - i * 6} ${-312 + o} ${216 - i * 6} ${152 + o} ${343 - i * 6}C${616 + o} ${470 - i * 6} ${684 + o} ${875 - i * 6} ${684 + o} ${875 - i * 6}`;
-  });
+/** Heading whose letters slide up out of a mask one by one. */
+export function LetterReveal({ text, className, delay = 0 }: { text: string; className?: string; delay?: number }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-60px" });
+  let i = 0;
   return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]", className)}>
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 696 316" fill="none" preserveAspectRatio="xMidYMid slice">
-        {paths.map((d, i) => (
-          <path key={`b${i}`} d={d} stroke="rgba(255,255,255,0.04)" strokeWidth="0.5" />
-        ))}
-        {paths.map((d, i) => (
-          <motion.path
-            key={i}
-            d={d}
-            stroke={`url(#beam-${i})`}
-            strokeWidth="0.8"
-            strokeLinecap="round"
-            initial={{ pathLength: 0.15, pathOffset: 0 }}
-            animate={{ pathOffset: [0, 1] }}
-            transition={{ duration: 7 + (i % 5) * 1.7, repeat: Infinity, ease: "linear", delay: i * 0.6 }}
-          />
-        ))}
-        <defs>
-          {paths.map((_, i) => (
-            <linearGradient key={i} id={`beam-${i}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#22d3ee" stopOpacity="0" />
-              <stop offset="0.4" stopColor="#22d3ee" />
-              <stop offset="0.7" stopColor="#7c5cff" />
-              <stop offset="1" stopColor="#7c5cff" stopOpacity="0" />
-            </linearGradient>
-          ))}
-        </defs>
-      </svg>
-    </div>
+    <span ref={ref} className={cn("display inline-block", className)} aria-label={text}>
+      {text.split(" ").map((word, w) => (
+        <span key={w} className="mr-[0.25em] inline-flex overflow-hidden whitespace-nowrap last:mr-0" aria-hidden>
+          {word.split("").map((ch) => {
+            const d = delay + i++ * 0.03;
+            return (
+              <motion.span key={`${w}-${i}`} className="inline-block" initial={{ y: "105%" }} animate={inView ? { y: 0 } : undefined} transition={{ duration: 0.55, delay: d, ease: [0.2, 0.8, 0.2, 1] }}>
+                {ch}
+              </motion.span>
+            );
+          })}
+        </span>
+      ))}
+    </span>
   );
 }
 
-/** Magic UI-style border beam: a light travelling around the card edge. */
-export function BorderBeam({ size = 140, duration = 7, className }: { size?: number; duration?: number; className?: string }) {
-  return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-[inherit] [border:1px_solid_transparent] ![mask-clip:padding-box,border-box] ![mask-composite:intersect] [mask:linear-gradient(transparent,transparent),linear-gradient(white,white)]", className)}>
-      <div
-        className="absolute aspect-square bg-[linear-gradient(to_left,#22d3ee,#7c5cff,transparent)] animate-border-beam"
-        style={{ width: size, offsetPath: `rect(0 auto auto 0 round ${size}px)`, animationDuration: `${duration}s` }}
-      />
-    </div>
-  );
-}
-
-/** Magic UI-style number ticker. */
-export function NumberTicker({ value, suffix = "", className }: { value: number; suffix?: string; className?: string }) {
+export function Counter({ value, suffix = "", className }: { value: number; suffix?: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const mv = useMotionValue(0);
-  const rounded = useTransform(mv, (v) => `${Math.round(v).toLocaleString()}${suffix}`);
+  const text = useTransform(mv, (v) => `${Math.round(v)}${suffix}`);
   useEffect(() => {
-    if (inView) animate(mv, value, { duration: 1.8, ease: "easeOut" });
+    if (inView) animate(mv, value, { duration: 1.6, ease: "easeOut" });
   }, [inView, mv, value]);
-  return <motion.span ref={ref} className={className}>{rounded}</motion.span>;
+  return <motion.span ref={ref} className={className}>{text}</motion.span>;
 }
 
 export function Marquee({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("group relative flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]", className)}>
-      <div className="flex w-max shrink-0 animate-marquee gap-4 pr-4 group-hover:[animation-play-state:paused]">
+    <div className={cn("flex overflow-hidden", className)}>
+      <div className="flex w-max shrink-0 animate-marquee">
         {children}
         {children}
       </div>
@@ -92,51 +84,34 @@ export function Marquee({ children, className }: { children: ReactNode; classNam
   );
 }
 
-/** Aceternity-style text generate effect: words fade in from blur. */
-export function TextGenerate({ text, className, highlight = [] }: { text: string; className?: string; highlight?: string[] }) {
+/** The brand mark: a heavy six-armed asterisk. */
+export function Asterisk({ className, spin }: { className?: string; spin?: boolean }) {
   return (
-    <span className={className}>
-      {text.split(" ").map((w, i) => (
-        <motion.span
-          key={i}
-          initial={{ opacity: 0, filter: "blur(10px)", y: 8 }}
-          animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-          transition={{ delay: 0.15 + i * 0.07, duration: 0.5 }}
-          className={cn("inline-block", highlight.includes(w.replace(/[.,]/g, "")) && "text-gradient")}
-        >
-          {w}&nbsp;
-        </motion.span>
-      ))}
-    </span>
+    <svg viewBox="0 0 100 100" className={cn("fill-current", spin && "animate-spin-slow", className)} aria-hidden>
+      <rect x="40" y="0" width="20" height="100" />
+      <rect x="40" y="0" width="20" height="100" transform="rotate(60 50 50)" />
+      <rect x="40" y="0" width="20" height="100" transform="rotate(-60 50 50)" />
+    </svg>
   );
+}
+
+export function Clock({ className }: { className?: string }) {
+  const [now, setNow] = useState<string | null>(null);
+  useEffect(() => {
+    const fmt = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    const first = setTimeout(() => setNow(fmt()), 0);
+    const t = setInterval(() => setNow(fmt()), 15000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, []);
+  return <time className={className}>{now ?? "--:--"} IST</time>;
 }
 
 export function FadeIn({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay, ease: [0.21, 0.47, 0.32, 0.98] }} className={className}>
-      {children}
-    </motion.div>
-  );
-}
-
-/** 3D tilt card that follows the pointer. */
-export function TiltCard({ children, className }: { children: ReactNode; className?: string }) {
-  const rx = useMotionValue(0);
-  const ry = useMotionValue(0);
-  return (
-    <motion.div
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        ry.set(((e.clientX - r.left) / r.width - 0.5) * 8);
-        rx.set(-((e.clientY - r.top) / r.height - 0.5) * 8);
-      }}
-      onPointerLeave={() => {
-        animate(rx, 0);
-        animate(ry, 0);
-      }}
-      className={className}
-    >
+    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay, ease: [0.2, 0.8, 0.2, 1] }} className={className}>
       {children}
     </motion.div>
   );

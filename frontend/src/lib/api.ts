@@ -21,7 +21,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const e = body?.error ?? {};
+    const e = body?.error;
+    // No JSON error body means the request never reached the API (the dev proxy answers 500 when the backend is down).
+    if (!e) throw new ApiError(res.status, "UNREACHABLE", res.status >= 500 ? "Can't reach the server. Is the backend running?" : "Something went wrong");
     throw new ApiError(res.status, e.code ?? "ERROR", e.message ?? "Something went wrong", e);
   }
   return body as T;

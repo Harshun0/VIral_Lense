@@ -1,12 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AlertTriangle, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth, useToast } from "@/components/providers";
 import { Button, inputClass, Modal } from "@/components/ui";
-import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
   const { user, logout, setUser } = useAuth();
@@ -19,53 +17,63 @@ export default function SettingsPage() {
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
+      <div className="max-w-3xl px-5 py-8 sm:px-10">
+        <p className="label">[Account]</p>
+        <h1 className="display mt-1 text-5xl sm:text-6xl">Settings</h1>
 
-        <section className="glass rounded-2xl p-6">
-          <h2 className="text-sm font-semibold text-white">Account</h2>
-          <div className="mt-4 flex items-center gap-4">
-            <span className="grid size-12 place-items-center rounded-full bg-accent text-lg font-semibold uppercase text-white">{user.email[0]}</span>
-            <div>
-              <p className="text-sm text-white">{user.email}</p>
-              <p className="text-xs text-zinc-500">Member since {new Date(user.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
+        <section className="mt-10 border-t-[1.5px] border-ink">
+          {[
+            ["Email", user.email],
+            ["Member since", new Date(user.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })],
+          ].map(([k, v], i) => (
+            <div key={k} className="grid grid-cols-[60px_160px_1fr] items-baseline gap-3 border-b border-ink py-4">
+              <span className="label !text-[11px]">{"//"} 0{i + 1}</span>
+              <span className="label">{k}</span>
+              <span className="truncate text-sm">{v}</span>
             </div>
-          </div>
-          <Button
-            variant="outline"
-            className="mt-5"
-            onClick={async () => {
-              await logout();
-              router.replace("/");
-            }}
-          >
-            <LogOut className="size-4" /> Log out
-          </Button>
+          ))}
         </section>
+        <Button
+          className="mt-6"
+          onClick={async () => {
+            await logout();
+            router.replace("/");
+          }}
+        >
+          Log out →
+        </Button>
 
-        <section className="glass rounded-2xl p-6">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><ShieldCheck className="size-4 text-cyan" /> Your data</h2>
-          <ul className="mt-3 space-y-2 text-sm text-zinc-400">
-            <li>Your documents, the text extracted from them and your chats are only accessible from your account.</li>
-            <li>Deleting a document removes its files, extracted text, search data and any answers built on it.</li>
-            <li>Document text is sent to the AI provider (Google Gemini) only to answer your questions and build summaries.</li>
+        <section className="mt-14">
+          <p className="label border-b-[1.5px] border-ink pb-2">[Your data]</p>
+          <ul className="mt-2 text-sm leading-relaxed">
+            {[
+              "Your documents, the text taken from them and your chats are only accessible from your account.",
+              "Deleting a document removes its files, extracted text, search data and any answers built on it.",
+              "Document text is sent to the AI provider (Google Gemini) only to answer your questions and write summaries.",
+            ].map((t, i) => (
+              <li key={i} className="grid grid-cols-[60px_1fr] gap-3 border-b border-ink/40 py-3">
+                <span className="label !text-[11px]">{"//"} 0{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-red-500/25 bg-red-500/[0.04] p-6">
-          <h2 className="text-sm font-semibold text-red-200">Delete account</h2>
-          <p className="mt-1 text-sm text-zinc-400">Permanently deletes your account, every document and file, and all chats.</p>
-          <Button variant="danger" className="mt-4" onClick={() => setConfirm(true)}><Trash2 className="size-4" /> Delete my account</Button>
+        <section className="mt-14 bg-ink p-6 text-paper">
+          <p className="label">[Danger zone]</p>
+          <h2 className="display mt-2 text-3xl">Delete account</h2>
+          <p className="mt-2 text-sm">Permanently deletes your account, every document and file, and all chats.</p>
+          <Button className="mt-5 border-paper bg-paper text-ink hover:bg-ink hover:text-paper" onClick={() => (setTyped(""), setConfirm(true))}>Delete my account</Button>
         </section>
       </div>
 
       <Modal open={confirm} onClose={() => setConfirm(false)}>
-        <div className="mb-4 grid size-11 place-items-center rounded-xl bg-red-500/15 text-red-300"><AlertTriangle className="size-5" /></div>
-        <h2 className="text-lg font-semibold text-white">Delete your account?</h2>
-        <p className="mt-2 text-sm text-zinc-400">Everything is removed for good. This can&apos;t be undone.</p>
-        <label className="mt-5 block text-xs text-zinc-500">
-          Type <span className="font-mono text-zinc-300">delete my account</span> to confirm
-          <input className={cn(inputClass, "mt-1.5")} value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
+        <p className="label">[Permanent]</p>
+        <h2 className="display mt-2 text-2xl">Delete your account?</h2>
+        <p className="mt-3 text-sm">Everything is removed for good. This can&apos;t be undone.</p>
+        <label className="mt-6 block">
+          <span className="label !text-[11px]">Type <b>delete my account</b> to confirm</span>
+          <input className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
         </label>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>

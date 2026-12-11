@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ExternalLink, FileSearch, History, Table2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { api } from "@/lib/api";
 import type { Citation } from "@/lib/types";
@@ -20,67 +19,49 @@ export function SourcesPanel({ citations, active, onSelect, onClose }: { citatio
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
+      <div className="flex items-center justify-between border-b-[1.5px] border-ink px-5 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-white">Sources</h2>
-          <p className="text-xs text-zinc-500">{citations.length ? `${citations.length} passage${citations.length > 1 ? "s" : ""} behind this answer` : "Click a citation to see its source"}</p>
+          <p className="label">[Sources]</p>
+          <p className="label !text-[10px] opacity-70">{citations.length ? `${String(citations.length).padStart(2, "0")} passage${citations.length > 1 ? "s" : ""} behind this answer` : "Click a citation to see its source"}</p>
         </div>
-        {onClose && (
-          <button onClick={onClose} className="rounded-lg p-1.5 text-zinc-500 hover:bg-white/5 hover:text-white" aria-label="Close sources">
-            <X className="size-4" />
-          </button>
-        )}
+        {onClose && <button onClick={onClose} className="label hover:underline" aria-label="Close sources">Close ✕</button>}
       </div>
-      <div className="scrollbar-thin flex-1 space-y-3 overflow-y-auto p-4">
-        {citations.length === 0 && (
-          <div className="flex flex-col items-center px-4 py-16 text-center text-sm text-zinc-500">
-            <FileSearch className="mb-3 size-8 text-zinc-700" />
-            Answers show their sources here: the document, version, page and the exact passage.
-          </div>
-        )}
+      <div className="scrollbar-thin flex-1 overflow-y-auto px-5">
+        {citations.length === 0 && <p className="py-10 text-sm leading-relaxed">Answers show their sources here: the document, version, page and the exact passage.</p>}
         {citations.map((c) => {
           const doc = documents.find((d) => d.id === c.documentId);
           const stillCurrent = doc?.current?.id === c.versionId;
           const page = pageLabel(c.pageStart, c.pageEnd);
+          const isActive = active === c.n;
           return (
             <motion.div
               key={c.n}
               ref={(el) => {
                 if (el) refs.current.set(c.n, el);
               }}
-              initial={{ opacity: 0, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: c.n * 0.04 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: c.n * 0.05 }}
               onClick={() => onSelect(c.n)}
-              className={cn(
-                "cursor-pointer rounded-2xl border p-4 transition",
-                active === c.n ? "border-violet/50 bg-violet/[0.07] shadow-[0_0_30px_-12px_rgba(124,92,255,0.9)]" : "border-white/8 bg-white/[0.02] hover:border-white/15",
-              )}
+              className={cn("-mx-5 cursor-pointer border-b border-ink px-5 py-5 transition-colors", isActive ? "bg-ink text-paper" : "hover:bg-paper-2")}
             >
-              <div className="flex items-start gap-2.5">
-                <span className={cn("grid size-6 shrink-0 place-items-center rounded-md font-mono text-[11px]", active === c.n ? "bg-violet text-white" : "bg-white/10 text-zinc-300")}>{c.n}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white">{c.documentName}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-                    <Badge tone="violet">v{c.version}</Badge>
-                    {page && <Badge>{page}</Badge>}
-                    {c.kind === "table" && <Badge tone="cyan"><Table2 className="size-3" /> Table</Badge>}
-                    {doc && !stillCurrent && <Badge tone="amber"><History className="size-3" /> Replaced since</Badge>}
-                  </div>
-                  {c.heading && <p className="mt-1.5 truncate text-xs text-zinc-400">§ {c.heading}</p>}
-                </div>
+              <div className="flex items-baseline gap-3">
+                <span className="label !text-[11px]">{"//"} {String(c.n).padStart(2, "0")}</span>
+                <p className="min-w-0 flex-1 break-all text-sm font-bold uppercase">{c.documentName}</p>
               </div>
-              <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-white/5 bg-black/25 p-3 text-xs text-zinc-300 scrollbar-thin">
+              <div className="mt-2 flex flex-wrap gap-1 pl-11">
+                <Badge className={cn(isActive && "border-paper")}>v{c.version}</Badge>
+                {page && <Badge className={cn(isActive && "border-paper")}>{page}</Badge>}
+                {c.kind === "table" && <Badge className={cn(isActive && "border-paper")}>Table</Badge>}
+                {doc && !stillCurrent && <Badge tone="dashed">Replaced since</Badge>}
+              </div>
+              {c.heading && <p className="label mt-2 pl-11 !text-[10px] opacity-80">§ {c.heading}</p>}
+              <div className={cn("scrollbar-thin mt-3 max-h-64 overflow-y-auto border-l-2 pl-3 text-xs leading-relaxed", isActive ? "border-paper [&_.md-table_td]:border-paper/40 [&_.md-table_th]:border-paper" : "border-ink")}>
                 <Markdown text={c.snippet} />
               </div>
-              {stillCurrent && fileKind(c.documentName) === "pdf" && (
-                <a href={api.fileUrl(c.documentId, c.pageStart)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:text-violet-200">
-                  <ExternalLink className="size-3.5" /> Open {page ?? "document"}
-                </a>
-              )}
-              {stillCurrent && fileKind(c.documentName) !== "pdf" && (
-                <a href={api.fileUrl(c.documentId)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:text-violet-200">
-                  <ExternalLink className="size-3.5" /> Open original
+              {stillCurrent && (
+                <a href={api.fileUrl(c.documentId, fileKind(c.documentName) === "pdf" ? c.pageStart : null)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="label mt-3 inline-block pl-11 !text-[11px] underline underline-offset-4 hover:no-underline">
+                  {fileKind(c.documentName) === "pdf" ? `Open ${page ?? "document"} ↗` : "Open original ↗"}
                 </a>
               )}
             </motion.div>

@@ -1,99 +1,93 @@
 @import "tailwindcss";
+@import "@fontsource/bungee/400.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/700.css";
 
+/* Two colours only: warm paper and one red ink. */
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Bungee", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-ink-950: #07070a;
-  --color-ink-900: #0c0c12;
-  --color-ink-850: #11111a;
-  --color-ink-800: #161622;
-  --color-ink-700: #22222f;
-  --color-violet: #7c5cff;
-  --color-cyan: #22d3ee;
+  --color-paper: #f6eacb;
+  --color-paper-2: #efdeb4;
+  --color-ink: #d10a00;
+  --color-olive: #4a5a1e;
 
-  --animate-shimmer: shimmer 2.6s linear infinite;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-border-beam: border-beam 7s linear infinite;
-  --animate-blink: blink 1s step-end infinite;
-  --animate-float: float 6s ease-in-out infinite;
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-caret: caret 1s step-end infinite;
 
-  @keyframes shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
-  }
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
   }
-  @keyframes border-beam {
-    to { offset-distance: 100%; }
-  }
-  @keyframes blink {
+  @keyframes caret {
     50% { opacity: 0; }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
   }
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-paper);
 }
 
 body {
-  background: var(--color-ink-950);
-  color: #e8e8f0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgb(124 92 255 / 0.45);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
-.text-gradient {
-  background: linear-gradient(100deg, #b4a5ff 0%, #7c5cff 35%, #22d3ee 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Small uppercase mono used for labels, nav, buttons, meta. */
+.label {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.bg-accent {
-  background-image: linear-gradient(100deg, #7c5cff, #22d3ee);
-}
-
-.glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.015));
-  border: 1px solid rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(14px);
-}
-
-.dot-pattern {
-  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
+.display {
+  font-family: var(--font-display);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+  scrollbar-color: rgb(209 10 0 / 0.35) transparent;
 }
 
-/* Rendered markdown tables inside answers and sources */
+/* Tables inside answers and sources */
 .md-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: 12px;
 }
 .md-table th,
 .md-table td {
-  border: 1px solid rgb(255 255 255 / 0.1);
-  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgb(209 10 0 / 0.35);
+  padding: 6px 8px 6px 0;
   text-align: left;
   vertical-align: top;
 }
 .md-table th {
-  background: rgb(255 255 255 / 0.05);
-  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--color-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

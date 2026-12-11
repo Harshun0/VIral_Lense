@@ -43,14 +43,14 @@ export function Markdown({ text, onCite, activeCite, className }: { text: string
       }
       const List = ordered ? "ol" : "ul";
       blocks.push(
-        <List key={`l${i}`} className={cn("my-2 space-y-1 pl-5", ordered ? "list-decimal" : "list-disc", "marker:text-zinc-600")}>
+        <List key={`l${i}`} className={cn("my-2 space-y-1 pl-5", ordered ? "list-decimal" : "list-[square]", "marker:text-ink")}>
           {items.map((it, j) => <li key={j}>{inline(it, `li${i}-${j}`)}</li>)}
         </List>,
       );
       continue;
     }
     if (/^#{1,6}\s/.test(line)) {
-      blocks.push(<p key={`h${i}`} className="mt-3 font-semibold text-white">{inline(line.replace(/^#+\s*/, ""), `hh${i}`)}</p>);
+      blocks.push(<p key={`h${i}`} className="mt-3 font-bold uppercase tracking-wide">{inline(line.replace(/^#+\s*/, ""), `hh${i}`)}</p>);
       i++;
       continue;
     }
@@ -72,8 +72,8 @@ function renderInline(s: string, key: string, onCite?: (n: number) => void, acti
   const parts = s.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g);
   return parts.map((p, j) => {
     const k = `${key}-${j}`;
-    if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={k} className="font-semibold text-white">{p.slice(2, -2)}</strong>;
-    if (/^`[^`]+`$/.test(p)) return <code key={k} className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.85em]">{p.slice(1, -1)}</code>;
+    if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={k} className="font-bold">{p.slice(2, -2)}</strong>;
+    if (/^`[^`]+`$/.test(p)) return <code key={k} className="border border-ink/40 px-1 text-[0.9em]">{p.slice(1, -1)}</code>;
     const m = /^\[(\d+)\]$/.exec(p);
     if (m && onCite) {
       const n = Number(m[1]);
@@ -82,8 +82,8 @@ function renderInline(s: string, key: string, onCite?: (n: number) => void, acti
           key={k}
           onClick={() => onCite(n)}
           className={cn(
-            "mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-px items-center justify-center rounded-md px-1 align-middle font-mono text-[10px] font-medium ring-1 transition",
-            active === n ? "bg-violet text-white ring-violet shadow-[0_0_14px_rgba(124,92,255,0.8)]" : "bg-violet/15 text-violet-200 ring-violet/35 hover:bg-violet/30",
+            "mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-px items-center justify-center border border-ink px-1 align-middle font-mono text-[10px] font-bold transition-colors",
+            active === n ? "bg-ink text-paper" : "bg-transparent text-ink hover:bg-ink hover:text-paper",
           )}
           aria-label={`Source ${n}`}
         >
